@@ -130,6 +130,16 @@ All widgets are C++ `UUserWidget` subclasses with Blueprint children for layout 
 - **Blueprint steps per prop**: 1 — create BP child of AWorldProp, assign mesh, fill component settings.
 - `EToolType` enum in `PropInteractionTypes.h` — None/Hammer/Axe/Crowbar. Set on `AWeaponBase::ToolType` (EditDefaultsOnly).
 
+## Enemy Spawning Pattern
+
+Three distinct spawn surfaces — pick by intent:
+
+- **`AWorldEventSpawnPoint`** (orange editor arrow) — place in street sublevel. One-shot spawn on sublevel load: random pick from `SpawnPool`, gated by `SpawnChance`. Also doubles as a location marker for `AWorldEventManager` if its `SpawnPool` is empty.
+- **`AEnemySpawner`** (red editor arrow) — place in street sublevel. Maintains `MaxAlive` enemies from `EnemyPool` over the street's lifetime. Day-phase gated (`Always` / `DayOnly` / `NightOnly`); blocked while player is within `MinPlayerDistance` to prevent pop-in; respawns dead slots after `RespawnDelaySeconds`. Hooks `ATimeManager::OnDayPhaseChanged` and despawns its live enemies on phase end when `bDespawnOnPhaseEnd=true`.
+- **`AWorldEventManager`** (one in persistent level) — scheduled timed events (trader / raid / supply crate) fired on each night start. Uses `AWorldEventSpawnPoint` locations as targets.
+
+Spawners use a periodic timer (`MaintenanceInterval`), not Tick. Dead-actor detection is via `TWeakObjectPtr` going stale after `DeathDestroyDelay` — no `OnDeath` binding needed on `AEnemyBase`.
+
 ## Movement / Physics Notes
 
 - **DO NOT use `DisableMovement()`** to lock player input — it disables gravity, character hangs mid-air
